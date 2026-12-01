@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- แก้ไข: เปลี่ยนชื่อ Title ของเบราว์เซอร์ -->
+  <title>CycleTime Tracker</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+  <link rel="stylesheet" href="/cycletime/style.css">
+</head>
+<body>
+
+<div class="app-container">
+  <!-- [แก้ไข] ปรับ Header เพิ่มปุ่ม Home ไว้ซ้ายสุด และจัดให้อยู่บรรทัดเดียวกับ Title -->
+  <div class="position-relative w-100 d-flex justify-content-center align-items-center" style="margin-bottom: 2.5rem;">
+    <button class="btn btn-outline-primary position-absolute start-0 fw-bold shadow-sm" onclick="confirmGoHome()" title="Home / Refresh Data" style="z-index: 10;">
+      <i class="fa-solid fa-house me-md-2"></i><span class="d-none d-md-inline">Home</span>
+    </button>
+    <h3 class="header-title mb-0"><i class="fa-solid fa-stopwatch me-3"></i>CycleTime Tracker</h3>
+  </div>
+
+  <!-- SECTION 1: SELECTION -->
+  <div id="section-select" class="fade-in">
+    <div id="loading-config" class="text-center py-5 text-muted">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+      <h5 class="fw-bold">Connecting to Database...</h5>
+    </div>
+    
+    <div id="config-ready" class="d-none">
+      <div class="row g-4 mb-4">
+        <div class="col-md-12">
+          <div class="modern-panel h-100">
+            <label class="form-label fw-bold text-muted mb-3"><i class="fa-solid fa-layer-group me-2 text-primary"></i>Target Model</label>
+            <div class="d-flex gap-2">
+              <div class="flex-grow-1"><select id="model-select" class="form-select"></select></div>
+              <button class="btn btn-outline-success px-3 rounded-3" onclick="manageItem('add', 'Model')" title="Add Model"><i class="fa-solid fa-plus"></i></button>
+              <button class="btn btn-outline-danger px-3 rounded-3" onclick="manageItem('delete', 'Model')" title="Delete Model"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-md-4">
+          <div class="modern-panel h-100 d-flex flex-column justify-content-center">
+            <label class="form-label fw-bold text-muted mb-3"><i class="fa-solid fa-table-cells-large me-2 text-info"></i>Cavity (Pieces/Panel)</label>
+            <input type="number" id="cavity-input" class="form-control form-control-lg text-center fw-bold fs-4 text-primary" value="1" min="1" onchange="updateCavityBackend()">
+          </div>
+        </div>
+        <div class="col-md-8">
+          <div class="modern-panel position-relative h-100 overflow-hidden">
+            <div class="position-absolute top-0 start-0 w-100 bg-primary" style="height: 4px;"></div>
+            <label class="form-label fw-bold text-main mb-3 mt-1">
+              <i class="fa-solid fa-folder-tree text-primary me-2"></i>Study Session Version
+            </label>
+            
+            <div class="mb-3">
+              <select id="existing-session-select" class="form-select border-primary text-primary fw-bold bg-primary bg-opacity-10">
+                <option value="">✨ Create New Version (Use settings below)</option>
+              </select>
+            </div>
+
+            <div class="row g-3" id="new-session-setup">
+              <div class="col-md-5">
+                <div class="btn-group w-100" role="group">
+                  <input type="radio" class="btn-check" name="study-type-radio" id="type-base" value="Base" checked>
+                  <label class="btn btn-outline-secondary fw-bold border-end-0" for="type-base"><i class="fa-solid fa-flag-checkered me-1"></i> Baseline</label>
+                  <input type="radio" class="btn-check" name="study-type-radio" id="type-imp" value="IMP">
+                  <label class="btn btn-outline-success fw-bold" for="type-imp"><i class="fa-solid fa-rocket me-1"></i> Kaizen</label>
+                </div>
+              </div>
+              <div class="col-md-7">
+                <div class="input-group">
+                  <span class="input-group-text border-end-0"><i class="fa-solid fa-pen"></i></span>
+                  <input type="text" id="session-name" class="form-control border-start-0 ps-0 text-center" placeholder="e.g. Morning Shift, Operator A">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <button class="btn btn-primary w-100 btn-lg mb-4 py-3 fw-bold fs-5 shadow-sm" onclick="goToLayout()">Proceed to Routing Setup <i class="fa-solid fa-arrow-right ms-2"></i></button>
+      <div class="row g-3">
+        <div class="col-12 d-flex gap-2">
+          <!-- แก้ไข 1: เปลี่ยนจาก btn-info (ฟ้า) เป็น btn-dark (ดำ) เพื่อสร้างน้ำหนักภาพที่น่าเชื่อถือ และไม่แย่งความเด่นจากปุ่ม Proceed -->
+          <button class="btn btn-dark text-white w-100 btn-lg py-3 fw-bold shadow-sm flex-fill" onclick="openMatrixSummary()"><i class="fa-solid fa-table-cells me-2"></i> Summary </button>
+          
+          <!-- แก้ไข 2: เปลี่ยนจาก btn-primary (น้ำเงิน) เป็น btn-secondary (เทา) เพื่อแสดงลำดับชั้นว่าเป็นเพียงปุ่มตั้งค่า (Secondary Action) -->
+          <button id="btn-master-management" class="btn btn-secondary text-white w-100 btn-lg py-3 fw-bold shadow-sm flex-fill d-none" onclick="openMasterManagement()" title="Master Data Management"><i class="fa-solid fa-cogs"></i> Master Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: MAIN STATIONS -->
+  <div id="section-layout" class="d-none fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <button class="btn btn-outline-secondary fw-bold px-4" onclick="backToSelect()"><i class="fa-solid fa-arrow-left me-2"></i> Back</button>
+      <div id="display-session-layout" class="badge bg-success px-3 py-2 fs-6 shadow-sm d-none"></div>
+    </div>
+
+    <div class="modern-panel text-center mb-4 bg-light border-0">
+      <div class="text-muted fw-bold mb-1 tracking-wider text-uppercase" style="font-size: 0.8rem;">Current Routing Flow</div>
+      <h3 class="fw-bold text-main mb-0">Model: <span id="display-model-layout" class="text-primary"></span></h3>
+    </div>
+    
+    <div class="d-flex justify-content-between align-items-end mb-3 px-2">
+      <h5 class="fw-bold text-main mb-0"><i class="fa-solid fa-route text-primary me-2"></i>Main Station Sequence</h5>
+      <span class="text-muted small"><i class="fa-solid fa-grip-vertical me-1"></i> Drag to reorder</span>
+    </div>
+
+    <div id="main-station-container" class="station-list"></div>
+    <div class="mt-4"><button class="btn add-btn w-100 py-3 rounded-4 fw-bold fs-6" onclick="promptAddMainStation()"><i class="fa-solid fa-plus me-2"></i>Add Main Station</button></div>
+  </div>
+
+  <!-- SECTION 3: SUB STATIONS -->
+  <div id="section-sub-layout" class="d-none fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <button class="btn btn-outline-secondary fw-bold px-4" onclick="backToMainLayout()"><i class="fa-solid fa-arrow-left me-2"></i> Back to Main</button>
+    </div>
+
+    <div class="modern-panel text-center mb-4 border-0" style="background-color: var(--bg-hover);">
+      <div class="text-muted fw-bold mb-1 tracking-wider text-uppercase" style="font-size: 0.8rem;">Managing Sub-Stations For</div>
+      <h2 class="fw-bold text-primary mb-0" id="display-main-station-name"></h2>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-end mb-3 px-2">
+      <h5 class="fw-bold text-main mb-0"><i class="fa-solid fa-list-ol text-info me-2"></i>Sub-Stations</h5>
+      <span class="text-muted small"><i class="fa-solid fa-grip-vertical me-1"></i> Drag to reorder</span>
+    </div>
+
+    <div id="sub-station-container" class="station-list"></div>
+    <div class="mt-4"><button class="btn add-btn w-100 py-3 rounded-4 fw-bold fs-6" onclick="promptAddSubStation()"><i class="fa-solid fa-plus me-2"></i>Add Sub-Station</button></div>
+  </div>
+
+  <!-- SECTION 4: TIME STUDY FORM (Simplified) -->
+  <div id="section-form" class="d-none fade-in">
+    <button class="btn btn-outline-secondary fw-bold mb-4 px-4" onclick="backToSubLayout()"><i class="fa-solid fa-arrow-left me-2"></i> Back to Sub-stations</button>
+    
+    <div class="card border-0 rounded-4 overflow-hidden shadow">
+      <div class="p-4 position-relative bg-light border-bottom">
+        <div class="d-flex justify-content-between align-items-start position-relative z-1">
+          <div>
+            <div class="text-muted fw-bold small mb-1 tracking-wider text-uppercase">Data Entry Workcell</div>
+            <h2 class="mb-0 fw-bold text-primary" id="display-station"></h2>
+            <div class="mt-2 text-muted fw-medium">
+              Model: <span id="display-model-form" class="text-main fw-bold me-3"></span>
+              <!-- [แก้ไข] แสดง Line และปุ่ม Edit -->
+              <span class="badge bg-primary bg-opacity-10 text-primary border border-primary p-2 fs-6" id="display-line-badge" style="cursor: pointer;" onclick="promptEditCurrentLine()" title="Click to edit Line">
+                <i class="fa-solid fa-location-dot me-1"></i> Line: <span id="display-line-form" class="fw-bold">-</span>
+                <i class="fa-solid fa-pen ms-2 small"></i>
+              </span>
+            </div>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-primary text-white px-3 py-2 shadow-sm">CT Divisor: <span id="display-cavity" class="fw-bold"></span> pcs</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card-body p-4 bg-white">
+        
+        <!-- [เพิ่มใหม่] 1. ช่องกรอกชื่อ Operator และ Checker -->
+        <div class="row g-3 mb-4 modern-panel border-0 bg-light p-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold text-muted small mb-1"><i class="fa-solid fa-user text-primary me-1"></i> Operator Name <span class="text-danger">*</span></label>
+            <input type="text" id="operator-name" class="form-control fw-bold border-primary" placeholder="e.g. Somchai" oninput="saveDraftCache()">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold text-muted small mb-1"><i class="fa-solid fa-user-check text-success me-1"></i> Checker Name <span class="text-danger">*</span></label>
+            <input type="text" id="checker-name" class="form-control fw-bold border-success" placeholder="e.g. Peter" oninput="saveDraftCache()">
+          </div>
+        </div>
+        <!-- ============================================== -->
+        <div class="row align-items-center modern-panel mb-4 border-0 bg-light">
+          <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
+            <div class="d-inline-flex align-items-center">
+              <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-circle me-4 shadow-sm">
+                <i class="fa-solid fa-stopwatch fa-3x"></i>
+              </div>
+              <div>
+                <div class="text-muted fw-bold small text-uppercase tracking-wider">Live Timer</div>
+                <div id="stopwatch-display">0.00</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 text-center text-md-end">
+            <button id="btn-stopwatch-toggle" class="btn btn-primary fw-bold px-4 py-3 btn-lg me-2 shadow-sm" onclick="toggleStopwatch()">
+              <i class="fa-solid fa-play me-2"></i> Start Timer
+            </button>
+            <button class="btn btn-outline-secondary fw-bold px-4 py-3 bg-white" onclick="resetStopwatch()">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+          <h5 class="mb-0 text-main fw-bold"><i class="fa-solid fa-table-list text-primary me-2"></i> 10-Round Observation Table</h5>
+          <div>
+            <!-- [เพิ่มใหม่] ปุ่ม Pull Data (จะถูกซ่อนอัตโนมัติถ้ามีข้อมูลแล้ว) -->
+            <button id="btn-pull-data" class="btn btn-sm btn-info text-white fw-bold rounded-3 px-3 py-2 shadow-sm me-2 d-none" onclick="promptPullData()">
+              <i class="fa-solid fa-download me-1"></i> Pull Data
+            </button>
+            <button class="btn btn-sm btn-outline-danger fw-bold rounded-3 px-3 py-2 shadow-sm" onclick="clearTableData()">
+              <i class="fa-solid fa-trash-can me-1"></i> Clear Table
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive bg-white border rounded-4 mb-4 shadow-sm">
+          <table class="table table-hover align-middle table-inputs mb-0">
+            <thead class="table-light text-center small text-uppercase tracking-wider border-bottom">
+                <tr>
+                    <th style="width: 10%;">Round</th>
+                    <th style="color: var(--primary); width: 40%;">Cycle Time (sec)</th>
+                    <th style="width: 50%;">Remark</th>
+                </tr>
+            </thead>
+            <tbody id="cycle-table-body" class="border-top-0"></tbody>
+          </table>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-12 mt-3">
+            <div class="p-4 rounded-4 text-center total-ct-box shadow-sm">
+              <div class="fw-bold text-primary text-uppercase tracking-wider mb-2"><i class="fa-solid fa-calculator me-2"></i>Average Cycle Time per Piece (sec/pcs)</div>
+              <div id="total-cycle" class="display-4 text-main fw-black">0.00</div>
+            </div>
+          </div>
+        </div>
+        <button id="btn-submit" class="btn btn-success w-100 py-3 btn-lg fw-bold fs-5 shadow-sm" onclick="submitData()"><i class="fa-solid fa-cloud-arrow-up me-2"></i> Submit to Database</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SECTION 5: DASHBOARD (ฉบับสมบูรณ์ 1 ชุด) -->
+  <!-- ========================================== -->
+  <div id="section-dashboard" class="d-none fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <button class="btn btn-outline-secondary fw-bold px-4" onclick="backToSelectFromDashboard()"><i class="fa-solid fa-arrow-left me-2"></i> Back</button>
+      <div class="d-flex gap-2 align-items-center">
+        <!-- ตัวกรอง Line -->
+        <select id="dashboard-line-select" class="form-select form-select-sm border-info text-dark fw-bold" style="min-width: 120px;" onchange="changeDashboardFilter()">
+           <option value="ALL">All Lines</option>
+        </select>
+        <!-- ตัวกรอง Session (Multi-select) -->
+        <select id="dashboard-session-select" class="form-select form-select-sm border-primary text-primary fw-bold" multiple="multiple"></select>
+        
+        <button class="btn btn-success px-4 rounded-pill shadow-sm fw-bold" onclick="exportToExcel()">
+          <i class="fa-solid fa-file-excel me-2"></i> Export .xlsx
+        </button>
+      </div>
+    </div>
+    
+    <div class="modern-panel mb-4 bg-warning bg-opacity-10 border-warning">
+      <h6 class="fw-bold text-warning mb-3"><i class="fa-solid fa-calculator me-2"></i>Takt Time Calculator (Auto-Update Chart)</h6>
+      <div class="row g-3 align-items-center">
+        <div class="col-md-3">
+          <label class="form-label text-muted small fw-bold mb-1">Monthly Forecast (pcs)</label>
+          <input type="number" id="takt-forecast" class="form-control border-warning" placeholder="e.g. 20000" oninput="calculateTaktTime()">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label text-muted small fw-bold mb-1">Working Days</label>
+          <input type="number" id="takt-days" class="form-control border-warning" placeholder="e.g. 22" oninput="calculateTaktTime()">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label text-muted small fw-bold mb-1">Working Hours/Day</label>
+          <input type="number" id="takt-hours" class="form-control border-warning" placeholder="e.g. 7" value="7" oninput="calculateTaktTime()">
+        </div>
+        <div class="col-md-3 text-center">
+          <div class="bg-white p-2 rounded-3 shadow-sm border">
+            <span class="d-block text-muted fw-bold small">Takt Time</span>
+            <h3 class="mb-0 text-warning fw-black" id="display-takt-time">-</h3>
+            <small class="text-muted" style="font-size:0.7rem;">sec/pcs</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="insight-metrics" class="row g-4 mb-4 d-none">
+      <!-- Card 1: Line Output (UPH) -->
+      <div class="col-md-4">
+        <div class="card h-100 border-0 position-relative shadow-sm">
+          <div class="position-absolute top-0 bottom-0 start-0 bg-primary" style="width: 4px;"></div>
+          <div class="card-body p-4 ms-2">
+            <h6 class="text-muted fw-bold text-uppercase tracking-wider mb-2" style="font-size:0.8rem;"><i class="fa-solid fa-arrow-trend-up me-2"></i> Line Output (UPH)</h6>
+            <div class="d-flex align-items-end gap-2 mt-3">
+              <h1 id="uph-base" class="text-main mb-0 fw-black display-5">0</h1><span class="text-muted fw-bold mb-2">pcs/hr</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Card 2: Bottleneck Station -->
+      <div class="col-md-4">
+        <div class="card h-100 border-0 position-relative shadow-sm">
+          <div class="position-absolute top-0 bottom-0 start-0 bg-danger" style="width: 4px;"></div>
+          <div class="card-body p-4 ms-2">
+            <h6 class="text-muted fw-bold text-uppercase tracking-wider mb-2" style="font-size:0.8rem;"><i class="fa-solid fa-triangle-exclamation me-2"></i> Bottleneck Station</h6>
+            <div class="d-flex align-items-center gap-2 mt-3">
+              <h4 id="bn-base" class="text-danger mb-0 fw-bold">-</h4>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Card 3: Capacity Estimate -->
+      <div class="col-md-4">
+        <div class="card h-100 border-0 position-relative shadow-sm">
+          <div class="position-absolute top-0 bottom-0 start-0 bg-success" style="width: 4px;"></div>
+          <div class="card-body p-4 ms-2">
+            <h6 class="text-muted fw-bold text-uppercase tracking-wider mb-2" style="font-size:0.8rem;"><i class="fa-solid fa-boxes-stacked me-2"></i> Capacity Estimate</h6>
+            <div class="d-flex align-items-end gap-2 mt-3">
+              <h2 id="cap-base" class="text-success mb-0 fw-bold display-6">0</h2><span class="text-muted fw-bold mb-1">pcs/shift</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Card 4: Line Efficiency -->
+      <div class="col-md-6">
+        <div class="card h-100 border-0 position-relative shadow-sm">
+          <div class="position-absolute top-0 bottom-0 start-0 bg-info" style="width: 4px;"></div>
+          <div class="card-body p-3 ms-2">
+            <h6 class="text-muted fw-bold text-uppercase tracking-wider mb-2" style="font-size:0.8rem;"><i class="fa-solid fa-percent me-2"></i> Line Efficiency (Line Balance)</h6>
+            <div class="progress mt-3 mb-1" style="height: 28px; border-radius: 8px; background-color: var(--bg-hover);">
+              <div id="eff-progress" class="progress-bar bg-info fw-bold fs-6" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Card 5: Total Loss Time -->
+      <div class="col-md-6">
+        <div class="card h-100 border-0 position-relative shadow-sm">
+          <div class="position-absolute top-0 bottom-0 start-0 bg-warning" style="width: 4px;"></div>
+          <div class="card-body p-3 ms-2">
+            <h6 class="text-muted fw-bold text-uppercase tracking-wider mb-2" style="font-size:0.8rem;"><i class="fa-solid fa-stopwatch-20 me-2"></i> Total Loss Time</h6>
+            <div class="d-flex align-items-end gap-2 mt-2">
+              <h2 id="loss-base" class="text-warning mb-0 fw-bold display-6">0</h2><span class="text-muted fw-bold mb-1">sec</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-4 border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center p-4 border-bottom">
+        <span class="fs-5 fw-bold"><i class="fa-solid fa-chart-column me-2 text-primary"></i>Total Cycle Time Summary</span>
+        <span class="badge bg-primary px-3 py-2 fs-6 shadow-sm" id="db-model-title">Model</span>
+      </div>
+      <div class="card-body p-4"><div class="chart-container"><canvas id="localSummaryChart"></canvas></div></div>
+    </div>
+
+    <div class="card border-0 mb-5 shadow-sm">
+      <div class="card-header bg-white fw-bold border-bottom p-4 fs-5"><i class="fa-solid fa-table me-2 text-primary"></i>Cycle Time Data Table</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 text-center align-middle border-0" id="export-table">
+            <thead class="table-light text-uppercase small tracking-wider border-bottom">
+              <tr>
+                <th class="py-3 text-start ps-4">Main Station</th>
+                <th class="py-3 text-start">Sub Station</th>
+                <th class="py-3 text-primary bg-primary bg-opacity-10 border-0">Cycle Time (s)</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-table-body" class="fw-medium border-0"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- สิ้นสุด SECTION 5: DASHBOARD -->
+
+  <!-- ======================================================= -->
+  <!-- [แก้ไขตำแหน่ง] นำ SECTION 6 มาไว้ด้านใน app-container ที่นี่ -->
+  <!-- ======================================================= -->
+  <!-- SECTION 6: SUMMARY MATRIX -->
+  <div id="section-matrix" class="d-none fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <button class="btn btn-outline-secondary fw-bold px-4" onclick="backToSelectFromMatrix()"><i class="fa-solid fa-arrow-left me-2"></i> Back</button>
+      <div class="d-flex gap-2">
+        <!-- [เพิ่มใหม่] ปุ่ม Archive สีเหลือง (จะแสดงเฉพาะ Staff) -->
+        <button class="btn btn-success px-4 rounded-pill shadow-sm fw-bold" onclick="exportMatrixToExcel()">
+          <i class="fa-solid fa-file-excel me-2"></i> Export Data
+        </button>
+      </div>
+    </div>
+
+    <!-- ส่วนตัวกรองข้อมูล (Filter) -->
+    <div class="modern-panel mb-4">
+      <h6 class="fw-bold text-main mb-3"><i class="fa-solid fa-filter text-info me-2"></i> Data Filter & Archive Viewer</h6>
+      
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-muted small fw-bold mb-1">Model</label>
+          <!-- [แก้ไข] เพิ่ม multiple="multiple" -->
+          <select id="filter-model" class="form-select border-info" multiple="multiple"></select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-muted small fw-bold mb-1">Session Version</label>
+          <!-- [แก้ไข] เพิ่ม multiple="multiple" -->
+          <select id="filter-session" class="form-select border-info" multiple="multiple"></select>
+        </div>
+      </div>
+      
+      <div class="row g-3">
+        <div class="col-md-6">
+          <!-- [แก้ไข] เปลี่ยนชื่อเป็น Month และเพิ่ม multiple="multiple" -->
+          <label class="form-label text-muted small fw-bold mb-1">Month</label>
+          <select id="filter-date" class="form-select border-info" multiple="multiple"></select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-muted small fw-bold mb-1">Line <span class="badge bg-primary ms-1 small">New</span></label>
+          <!-- [แก้ไข] เพิ่ม multiple="multiple" -->
+          <select id="filter-line" class="form-select border-info" multiple="multiple"></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- แผงแสดงข้อมูลแบบ ยุบ/ขยาย (Accordion) -->
+    <div class="card border-0 mb-5 shadow-sm bg-transparent">
+      <div class="card-header bg-white fw-bold border-bottom p-4 fs-5 rounded-top-4 mb-3">
+        <i class="fa-solid fa-table-cells me-2 text-info"></i>Cycle Time Summary Matrix
+      </div>
+      <div class="card-body p-0">
+        <!-- คอนเทนเนอร์สำหรับ Accordion จะถูกสร้างโดย Javascript -->
+        <div class="accordion" id="matrixAccordion"></div>
+      </div>
+    </div>
+  </div>
+  <!-- สิ้นสุด SECTION 6 -->
+<!-- SECTION: MASTER DATA MANAGEMENT -->
+<div id="section-master-data" class="container py-4 d-none">
+  <div class="modern-panel mb-4 d-flex justify-content-between align-items-center shadow-sm flex-wrap gap-3">
+    <div>
+      <h3 class="fw-bold text-main mb-1"><i class="fa-solid fa-cogs text-primary me-2"></i> Master Data Management</h3>
+      <!-- [แก้ไข] เปลี่ยนข้อความอธิบายเป็นภาษาอังกฤษ -->
+      <small class="text-muted">Manage Master Models, Cavities, and Process Flow Sequences</small>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+       <!-- [เพิ่มใหม่] ช่องค้นหา Real-time Filter ค้นหาชื่อ Model พร้อมปุ่มล้างค่า (X) -->
+       <div class="input-group" style="width: 260px;">
+         <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+         <input type="text" id="master-search-input" class="form-control border-start-0 border-end-0 ps-0 fw-semibold" placeholder="Search Model..." oninput="filterMasterDataTable()">
+         <button class="btn btn-outline-secondary border-start-0 bg-white text-muted d-none" type="button" id="btn-clear-master-search" onclick="clearMasterSearch()" title="Clear search">
+           <i class="fa-solid fa-xmark"></i>
+         </button>
+       </div>
+       <button class="btn btn-secondary me-1 px-4 rounded-pill" onclick="closeMasterManagement()">Back</button>
+       <button class="btn btn-primary fw-bold px-4 rounded-pill shadow-sm" onclick="openMasterModal()">+ Create New Master</button>
+    </div>
+  </div>
+  <div class="modern-panel shadow-sm p-0 overflow-hidden">
+     <div class="table-responsive">
+       <table class="table table-hover align-middle mb-0 text-center">
+          <thead class="table-light text-muted small tracking-wider border-bottom">
+             <tr>
+                <!-- [แก้ไข] ลบคอลัมน์ LINE ออกตาม Option A (Clean UI) -->
+                <th class="py-3">MODEL NAME</th><th class="py-3">CAVITY</th><th class="py-3 text-start ps-4">ROUTING FLOW SUMMARY</th><th class="py-3">ACTIONS</th>
+             </tr>
+          </thead>
+          <tbody id="master-data-tbody" class="bg-white border-0"></tbody>
+       </table>
+     </div>
+  </div>
+</div>
+
+<!-- MODAL: MASTER DATA FORM -->
+<div class="modal fade" id="masterDataModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content rounded-4 border-0 shadow-lg">
+      <div class="modal-header border-bottom-0 pb-0 px-4 pt-4">
+        <h4 class="modal-title fw-bold text-main" id="masterModalTitle">Create New Master Model</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4">
+         <div class="row g-3 mb-4">
+            <div class="col-md-9">
+               <label class="form-label fw-bold small text-muted mb-1">MODEL NAME *</label>
+               <input type="text" id="master-model" class="form-control form-control-lg fw-bold text-primary border-primary" placeholder="Model Name" style="text-transform: uppercase;">
+            </div>
+            <div class="col-md-3">
+               <label class="form-label fw-bold small text-muted mb-1">CAVITY</label>
+               <input type="number" id="master-cavity" class="form-control form-control-lg fw-bold" value="1" min="1">
+            </div>
+         </div>
+         <div class="modern-panel bg-light bg-opacity-50 border p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+               <div>
+                 <h6 class="fw-bold mb-0 text-dark">Routing Sequence Setup</h6>
+                 <small class="text-muted">Define main stations and sub stations</small>
+               </div>
+               <button class="btn btn-sm btn-primary fw-bold px-3 rounded-pill" onclick="masterAddMain()">+ Add Main Station</button>
+            </div>
+            <div id="master-routing-container" class="master-routing-scroll"></div>
+         </div>
+      </div>
+      <div class="modal-footer border-top-0 pt-0 px-4 pb-4">
+        <button type="button" class="btn btn-light fw-bold px-4 rounded-pill" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary fw-bold px-5 rounded-pill shadow-sm" onclick="saveMasterData()">Save Master</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- [แก้ไขใหม่] ใส่คลาส pace-pulse เพื่อเปิดใช้งาน Animation จังหวะหายใจ -->
+  <div class="text-center mt-5 pt-4 border-top text-muted small fw-bold tracking-wider">
+    <span class="pace-pulse">
+      <i class="fa-solid fa-bolt text-warning me-1"></i> Powered by PACE TEAM
+    </span>
+  </div>
+</div> <!-- แท็กปิดของ app-container ต้องอยู่หลังทุกๆ Section เสมอ -->
+<script src="/cycletime/app.js"></script>
+</body>
+</html>
